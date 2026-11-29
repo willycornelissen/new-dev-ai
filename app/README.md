@@ -8,7 +8,7 @@ Ferramenta de linha de comando desenvolvida em **Go (Go 1.23)** com **Cobra** pa
 2. Opcionalmente aplica um ou mais perfis modulares de stack (`--stack`) copiando `stacks/<perfil>/` para `.agents/`.
 3. Remove os diretórios e documentos exclusivos do template (`app/`, `stacks/`, `global/`, `scripts/`, `quickstart.md`, `Antigravity+EGM+ECC.md`) e o histórico original (`.git/`).
 4. Garante a estrutura `docs/designs/.gitkeep` pronta para receber Design Docs do EGM.
-5. Inicializa um repositório Git limpo (`git init`) e gera `README.md` com `# <nome-do-projeto>`.
+5. Inicializa um repositório Git limpo (`git init`) e preserva o `README.md` do template.
 6. Preserva o núcleo enxuto de `.agents/` (6 agentes, 7 skills, 6 rules e `hooks.json` determinístico) e `AGENTS.md`.
 
 ---

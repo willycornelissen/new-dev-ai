@@ -75,15 +75,10 @@ func TestScaffolder_Run(t *testing.T) {
 			t.Errorf("expected git init in 'my-project', got: %s", mockGit.InitCalls[0])
 		}
 
-		// Verify README.md content
+		// Verify template README.md is preserved (not overwritten)
 		expectedReadme := filepath.Join("my-project", "README.md")
-		content, ok := mockFS.WrittenFiles[expectedReadme]
-		if !ok {
-			t.Fatalf("expected %s to be written", expectedReadme)
-		}
-		expectedContent := "# my-project\n"
-		if string(content) != expectedContent {
-			t.Errorf("expected README content %q, got: %q", expectedContent, string(content))
+		if _, ok := mockFS.WrittenFiles[expectedReadme]; ok {
+			t.Errorf("expected %s to NOT be overwritten", expectedReadme)
 		}
 	})
 
@@ -340,11 +335,10 @@ func TestScaffolder_Run(t *testing.T) {
 		}
 	})
 
-	t.Run("handles README write failure", func(t *testing.T) {
-		// Verify README write failure
+	t.Run("handles .gitkeep write failure", func(t *testing.T) {
 		mockFS := NewMockFS()
 		mockFS.WriteFileFunc = func(path string, data []byte, perm os.FileMode) error {
-			if strings.HasSuffix(path, "README.md") {
+			if strings.HasSuffix(path, ".gitkeep") {
 				return errors.New("write failure")
 			}
 			return nil

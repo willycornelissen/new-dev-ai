@@ -114,13 +114,13 @@ func TestScaffoldIntegration_LocalRepo(t *testing.T) {
 		t.Errorf("target directory is not a valid git work tree: %v, output: %s", err, string(output))
 	}
 
-	// 4. README.md must contain only the project name passed as parameter as title
+	// 4. README.md must preserve the template's original README content
 	readmePath := filepath.Join(targetDir, "README.md")
 	readmeBytes, err := os.ReadFile(readmePath)
 	if err != nil {
 		t.Fatalf("failed to read README.md: %v", err)
 	}
-	expectedReadme := "# my-test-project\n"
+	expectedReadme := "# Original Template Readme\nSome description"
 	if string(readmeBytes) != expectedReadme {
 		t.Errorf("README.md content mismatch.\nExpected: %q\nGot:      %q", expectedReadme, string(readmeBytes))
 	}
@@ -219,14 +219,14 @@ func TestScaffoldIntegration_RealRemote(t *testing.T) {
 		t.Errorf("expected quickstart.md to NOT exist")
 	}
 
-	// Verify README.md has solely "# real-repo-test\n"
+	// Verify README.md preserves template content
 	readmePath := filepath.Join(targetDir, "README.md")
 	readmeBytes, err := os.ReadFile(readmePath)
 	if err != nil {
 		t.Fatalf("failed to read README.md: %v", err)
 	}
-	if string(readmeBytes) != "# real-repo-test\n" {
-		t.Errorf("unexpected README.md content: %q", string(readmeBytes))
+	if !strings.Contains(string(readmeBytes), "Antigravity App") || string(readmeBytes) == "# real-repo-test\n" {
+		t.Errorf("expected template README.md to be preserved, got: %q", string(readmeBytes))
 	}
 
 	// Verify .git exists

@@ -55,7 +55,7 @@ docs/designs/ ready for EGM specs — excluding template-only directories.`,
 			cmd.Println("🧹 Excluded template-only paths (app/, stacks/, global/, scripts/, quickstart.md, Antigravity+EGM+ECC.md).")
 			cmd.Println("📐 Initialized docs/designs/ for EGM specs.")
 			cmd.Println("🔧 Initialized fresh Git repository.")
-			cmd.Println("📝 Initialized README.md.")
+			cmd.Println("📝 Preserved template README.md.")
 			cmd.Printf("✨ Project '%s' created successfully!\n", projectName)
 			return nil
 		},

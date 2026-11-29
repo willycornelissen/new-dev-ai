@@ -100,7 +100,7 @@ Ou selecione um ou mais perfis de **stack** disponíveis (`go`, `ts-react`, `nod
 ./new-dev-ai meu-saas --stack ts-react,node-backend
 ```
 
-O CLI clona o template, mescla apenas as stacks escolhidas em `.agents/`, remove `app/`, `stacks/`, `global/`, `scripts/`, `quickstart.md` e `Antigravity+EGM+ECC.md`, garante `docs/designs/.gitkeep`, inicializa um Git limpo e cria um `README.md` inicial.
+O CLI clona o template, mescla apenas as stacks escolhidas em `.agents/`, remove `app/`, `stacks/`, `global/`, `scripts/`, `quickstart.md` e `Antigravity+EGM+ECC.md`, garante `docs/designs/.gitkeep`, inicializa um Git limpo e preserva o `README.md` do template.
 
 ---
 

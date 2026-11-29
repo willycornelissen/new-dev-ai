@@ -70,10 +70,6 @@ func (s *Scaffolder) Run(ctx context.Context, opts Options) (err error) {
 		return fmt.Errorf("failed to initialize git repository: %w", err)
 	}
 
-	if err = s.writeReadme(normalizedOpts.TargetDir, normalizedOpts.ProjectName); err != nil {
-		return err
-	}
-
 	return nil
 }
 
@@ -259,14 +255,5 @@ func (s *Scaffolder) ensureDesignsDir(targetDir string) error {
 		}
 	}
 
-	return nil
-}
-
-func (s *Scaffolder) writeReadme(targetDir, projectName string) error {
-	readmePath := filepath.Join(targetDir, "README.md")
-	readmeContent := fmt.Sprintf("# %s\n", projectName)
-	if err := s.fs.WriteFile(readmePath, []byte(readmeContent), 0644); err != nil {
-		return fmt.Errorf("failed to write README.md: %w", err)
-	}
 	return nil
 }
