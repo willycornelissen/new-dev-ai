@@ -27,7 +27,7 @@ func setupMockRemoteRepo(t *testing.T) string {
 		".agents/agents/tdd-guide.md":          "# TDD Guide",
 		"stacks/go/agents/go-reviewer.md":      "# Go Reviewer",
 		"global/plugins/egm/plugin.json":       `{"name": "egm"}`,
-		"scripts/setup-global.sh":              "#!/usr/bin/env bash\n",
+		"scripts/setup-global.sh":              "#!/usr/bin/env bash\nset -euo pipefail\nSCRIPT_DIR=\"$(cd \"$(dirname \"${BASH_SOURCE[0]}\")\" && pwd)\"\nREPO_ROOT=\"$(cd \"$SCRIPT_DIR/..\" && pwd)\"\nmkdir -p \"$HOME/.gemini/config/plugins\"\nrm -rf \"$HOME/.gemini/config/plugins/egm\"\ncp -R \"$REPO_ROOT/global/plugins/egm\" \"$HOME/.gemini/config/plugins/egm\"\n",
 		"app/spec.md":                          "# Spec",
 		"app/main.go":                          "package main\nfunc main() {}",
 	}
@@ -63,6 +63,9 @@ func runCmd(t *testing.T, dir string, name string, args ...string) {
 }
 
 func TestScaffoldIntegration_LocalRepo(t *testing.T) {
+	fakeHome := t.TempDir()
+	t.Setenv("HOME", fakeHome)
+
 	sourceRepo := setupMockRemoteRepo(t)
 	targetBaseDir := t.TempDir()
 	targetDir := filepath.Join(targetBaseDir, "my-test-project")
@@ -125,7 +128,7 @@ func TestScaffoldIntegration_LocalRepo(t *testing.T) {
 		t.Errorf("README.md content mismatch.\nExpected: %q\nGot:      %q", expectedReadme, string(readmeBytes))
 	}
 
-	// 5. Template core files and docs/designs/.gitkeep must be present
+	// 5. Template core files and docs/designs/.gitkeep must be present, and global setup ran
 	for _, relPath := range []string{
 		"AGENTS.md",
 		filepath.Join(".agents", "hooks.json"),
@@ -138,9 +141,17 @@ func TestScaffoldIntegration_LocalRepo(t *testing.T) {
 			t.Errorf("expected template file %s to be preserved/initialized", relPath)
 		}
 	}
+
+	globalEgmPlugin := filepath.Join(fakeHome, ".gemini", "config", "plugins", "egm", "plugin.json")
+	if exists, _ := fs.Exists(globalEgmPlugin); !exists {
+		t.Errorf("expected setup-global.sh to install global EGM plugin at %s", globalEgmPlugin)
+	}
 }
 
 func TestScaffoldIntegration_WithStack(t *testing.T) {
+	fakeHome := t.TempDir()
+	t.Setenv("HOME", fakeHome)
+
 	sourceRepo := setupMockRemoteRepo(t)
 	targetBaseDir := t.TempDir()
 	targetDir := filepath.Join(targetBaseDir, "my-go-project")
@@ -184,6 +195,9 @@ func TestScaffoldIntegration_RealRemote(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping real remote clone integration test in -short mode")
 	}
+
+	fakeHome := t.TempDir()
+	t.Setenv("HOME", fakeHome)
 
 	targetBaseDir := t.TempDir()
 	targetDir := filepath.Join(targetBaseDir, "real-repo-test")

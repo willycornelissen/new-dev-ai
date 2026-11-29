@@ -31,6 +31,7 @@ flowchart LR
     end
 
     Global --> Project
+    CLI -->|"executa setup-global.sh"| Global
     CLI -->|"copia Core + --stack"| Project
     Stacks --> CLI
 ```

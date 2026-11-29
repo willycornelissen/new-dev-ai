@@ -66,10 +66,37 @@ func TestRootCmd(t *testing.T) {
 		if call.RepoURL != scaffold.DefaultRepoURL {
 			t.Errorf("expected default repo URL %s, got: %s", scaffold.DefaultRepoURL, call.RepoURL)
 		}
+		if call.SkipGlobalSetup {
+			t.Errorf("expected SkipGlobalSetup to default to false")
+		}
 
 		output := outBuf.String()
+		if !strings.Contains(output, "Installed/updated global Antigravity skills & plugins (setup-global.sh).") {
+			t.Errorf("expected global setup message in stdout, got: %s", output)
+		}
 		if !strings.Contains(output, "Project 'hello-world' created successfully!") {
 			t.Errorf("expected success message in stdout, got: %s", output)
+		}
+	})
+
+	t.Run("supports --skip-global-setup flag", func(t *testing.T) {
+		runner := &mockScaffolderRunner{}
+		cmd := NewRootCmd(runner)
+
+		var outBuf, errBuf bytes.Buffer
+		cmd.SetOut(&outBuf)
+		cmd.SetErr(&errBuf)
+		cmd.SetArgs([]string{"no-global-app", "--skip-global-setup"})
+
+		if err := cmd.Execute(); err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+
+		if len(runner.calls) != 1 || !runner.calls[0].SkipGlobalSetup {
+			t.Fatalf("expected SkipGlobalSetup=true, got: %+v", runner.calls)
+		}
+		if strings.Contains(outBuf.String(), "setup-global.sh") {
+			t.Errorf("did not expect global setup message when --skip-global-setup is set, got: %s", outBuf.String())
 		}
 	})
 

@@ -202,7 +202,7 @@ func TestScaffolder_Run(t *testing.T) {
 	t.Run("allows scaffolding if target directory exists and is empty", func(t *testing.T) {
 		mockFS := NewMockFS()
 		mockFS.ExistsFunc = func(path string) (bool, error) {
-			return true, nil
+			return path == "empty-dir", nil
 		}
 		mockFS.IsEmptyDirFunc = func(path string) (bool, error) {
 			return true, nil
@@ -446,6 +446,95 @@ func TestScaffolder_Run(t *testing.T) {
 		})
 		if err == nil || !strings.Contains(err.Error(), "not found in template") {
 			t.Fatalf("expected missing stack error, got: %v", err)
+		}
+	})
+
+	t.Run("runs scripts/setup-global.sh when present and SkipGlobalSetup is false", func(t *testing.T) {
+		mockFS := NewMockFS()
+		expectedScript := filepath.Join("global-proj", "scripts", "setup-global.sh")
+		mockFS.ExistsFunc = func(path string) (bool, error) {
+			return path == expectedScript, nil
+		}
+
+		var ranCalls []struct {
+			name string
+			args []string
+		}
+		runner := func(ctx context.Context, name string, args ...string) ([]byte, error) {
+			ranCalls = append(ranCalls, struct {
+				name string
+				args []string
+			}{name: name, args: args})
+			return nil, nil
+		}
+
+		scaffolder := NewScaffolderWithRunner(&MockGitClient{}, mockFS, runner)
+		if err := scaffolder.Run(ctx, Options{ProjectName: "global-proj"}); err != nil {
+			t.Fatalf("expected no error, got: %v", err)
+		}
+
+		if len(ranCalls) != 1 {
+			t.Fatalf("expected 1 global setup command call, got: %d", len(ranCalls))
+		}
+		if ranCalls[0].name != "bash" || len(ranCalls[0].args) != 1 {
+			t.Fatalf("unexpected command invocation: %+v", ranCalls[0])
+		}
+		expectedAbs, _ := filepath.Abs(expectedScript)
+		if ranCalls[0].args[0] != expectedAbs {
+			t.Errorf("expected script path %q, got %q", expectedAbs, ranCalls[0].args[0])
+		}
+	})
+
+	t.Run("skips scripts/setup-global.sh when SkipGlobalSetup is true", func(t *testing.T) {
+		mockFS := NewMockFS()
+		mockFS.ExistsFunc = func(path string) (bool, error) {
+			return strings.HasSuffix(path, "setup-global.sh"), nil
+		}
+
+		called := false
+		runner := func(ctx context.Context, name string, args ...string) ([]byte, error) {
+			called = true
+			return nil, nil
+		}
+
+		scaffolder := NewScaffolderWithRunner(&MockGitClient{}, mockFS, runner)
+		err := scaffolder.Run(ctx, Options{
+			ProjectName:     "skip-global-proj",
+			SkipGlobalSetup: true,
+		})
+		if err != nil {
+			t.Fatalf("expected no error, got: %v", err)
+		}
+		if called {
+			t.Errorf("expected setup-global.sh runner NOT to be called when SkipGlobalSetup is true")
+		}
+	})
+
+	t.Run("propagates error and rolls back when setup-global.sh fails", func(t *testing.T) {
+		mockFS := NewMockFS()
+		expectedScript := filepath.Join("fail-global-proj", "scripts", "setup-global.sh")
+		mockFS.ExistsFunc = func(path string) (bool, error) {
+			return path == expectedScript, nil
+		}
+
+		runner := func(ctx context.Context, name string, args ...string) ([]byte, error) {
+			return nil, errors.New("global setup crashed")
+		}
+
+		scaffolder := NewScaffolderWithRunner(&MockGitClient{}, mockFS, runner)
+		err := scaffolder.Run(ctx, Options{ProjectName: "fail-global-proj"})
+		if err == nil || !strings.Contains(err.Error(), "global setup crashed") {
+			t.Fatalf("expected global setup error, got: %v", err)
+		}
+
+		rolledBack := false
+		for _, p := range mockFS.RemovedPaths {
+			if p == "fail-global-proj" {
+				rolledBack = true
+			}
+		}
+		if !rolledBack {
+			t.Errorf("expected rollback removal of fail-global-proj, removed paths: %v", mockFS.RemovedPaths)
 		}
 	})
 }

@@ -32,8 +32,9 @@ var ValidStacks = []string{"go", "ts-react", "node-backend", "python", "rust"}
 
 // Options holds configuration options for scaffolding a new project.
 type Options struct {
-	ProjectName string
-	TargetDir   string
-	RepoURL     string
-	Stacks      []string
+	ProjectName     string
+	TargetDir       string
+	RepoURL         string
+	Stacks          []string
+	SkipGlobalSetup bool
 }

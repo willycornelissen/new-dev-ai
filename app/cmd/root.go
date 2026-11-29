@@ -18,18 +18,20 @@ type ScaffolderRunner interface {
 // NewRootCmd constructs and returns the root cobra command for new-dev-ai.
 func NewRootCmd(runner ScaffolderRunner) *cobra.Command {
 	var (
-		repoURL   string
-		targetDir string
-		stacks    []string
+		repoURL         string
+		targetDir       string
+		stacks          []string
+		skipGlobalSetup bool
 	)
 
 	cmd := &cobra.Command{
 		Use:   "new-dev-ai <nome-do-projeto>",
 		Short: "Scaffold a new development project tailored for Antigravity App workflows",
 		Long: `new-dev-ai is a CLI tool that creates a new project directory cloned from
-https://github.com/willycornelissen/new-dev-ai with a lean .agents/ core, optional
-stack-specific ECC profiles (--stack), deterministic hooks.json guardrails, and
-docs/designs/ ready for EGM specs — excluding template-only directories.`,
+https://github.com/willycornelissen/new-dev-ai, ensures global Antigravity plugins
+and skills are installed via scripts/setup-global.sh, applies optional ECC stack
+profiles (--stack), sets up deterministic hooks.json guardrails, and prepares
+docs/designs/ for EGM specs — excluding template-only directories.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cmd.SilenceUsage = true
@@ -38,10 +40,11 @@ docs/designs/ ready for EGM specs — excluding template-only directories.`,
 			cmd.Printf("🚀 Scaffolding project '%s'...\n", projectName)
 
 			opts := scaffold.Options{
-				ProjectName: projectName,
-				TargetDir:   targetDir,
-				RepoURL:     repoURL,
-				Stacks:      stacks,
+				ProjectName:     projectName,
+				TargetDir:       targetDir,
+				RepoURL:         repoURL,
+				Stacks:          stacks,
+				SkipGlobalSetup: skipGlobalSetup,
 			}
 
 			if err := runner.Run(cmd.Context(), opts); err != nil {
@@ -49,6 +52,9 @@ docs/designs/ ready for EGM specs — excluding template-only directories.`,
 			}
 
 			cmd.Println("📦 Cloned template repository.")
+			if !skipGlobalSetup {
+				cmd.Println("🌍 Installed/updated global Antigravity skills & plugins (setup-global.sh).")
+			}
 			if len(stacks) > 0 {
 				cmd.Println(fmt.Sprintf("🧩 Applied stack profile(s): %s.", strings.Join(stacks, ", ")))
 			}
@@ -64,6 +70,7 @@ docs/designs/ ready for EGM specs — excluding template-only directories.`,
 	cmd.Flags().StringVar(&repoURL, "repo", scaffold.DefaultRepoURL, "URL of the template repository to clone")
 	cmd.Flags().StringVar(&targetDir, "dir", "", "Target directory path (defaults to project name)")
 	cmd.Flags().StringSliceVar(&stacks, "stack", nil, "Optional ECC stack profiles to include (go, ts-react, node-backend, python, rust)")
+	cmd.Flags().BoolVar(&skipGlobalSetup, "skip-global-setup", false, "Skip running scripts/setup-global.sh during scaffolding")
 
 	return cmd
 }

@@ -9,16 +9,34 @@ import (
 
 // Scaffolder handles orchestrating project template creation.
 type Scaffolder struct {
-	git GitClient
-	fs  FS
+	git    GitClient
+	fs     FS
+	runner CommandRunner
 }
 
 // NewScaffolder creates a new Scaffolder instance.
 func NewScaffolder(git GitClient, fs FS) *Scaffolder {
 	return &Scaffolder{
-		git: git,
-		fs:  fs,
+		git:    git,
+		fs:     fs,
+		runner: DefaultCommandRunner,
 	}
+}
+
+// NewScaffolderWithRunner creates a Scaffolder with a custom CommandRunner.
+func NewScaffolderWithRunner(git GitClient, fs FS, runner CommandRunner) *Scaffolder {
+	return &Scaffolder{
+		git:    git,
+		fs:     fs,
+		runner: runner,
+	}
+}
+
+func (s *Scaffolder) getRunner() CommandRunner {
+	if s == nil || s.runner == nil {
+		return DefaultCommandRunner
+	}
+	return s.runner
 }
 
 // Run executes the full scaffolding process based on the provided options.
@@ -52,6 +70,10 @@ func (s *Scaffolder) Run(ctx context.Context, opts Options) (err error) {
 
 	if err = s.git.Clone(ctx, normalizedOpts.RepoURL, normalizedOpts.TargetDir); err != nil {
 		return fmt.Errorf("failed to clone repository: %w", err)
+	}
+
+	if err = s.runGlobalSetup(ctx, normalizedOpts.TargetDir, normalizedOpts.SkipGlobalSetup); err != nil {
+		return err
 	}
 
 	if err = s.applyStacks(normalizedOpts.TargetDir, normalizedOpts.Stacks); err != nil {
@@ -108,10 +130,11 @@ func (s *Scaffolder) validateAndNormalizeOptions(opts Options) (Options, error) 
 	}
 
 	return Options{
-		ProjectName: projectName,
-		TargetDir:   targetDir,
-		RepoURL:     repoURL,
-		Stacks:      stacks,
+		ProjectName:     projectName,
+		TargetDir:       targetDir,
+		RepoURL:         repoURL,
+		Stacks:          stacks,
+		SkipGlobalSetup: opts.SkipGlobalSetup,
 	}, nil
 }
 
@@ -189,6 +212,32 @@ func isValidRepoURL(repo string) bool {
 		return false
 	}
 	return true
+}
+
+func (s *Scaffolder) runGlobalSetup(ctx context.Context, targetDir string, skip bool) error {
+	if skip {
+		return nil
+	}
+
+	scriptPath := filepath.Join(targetDir, "scripts", "setup-global.sh")
+	exists, err := s.fs.Exists(scriptPath)
+	if err != nil {
+		return fmt.Errorf("failed to inspect global setup script %q: %w", scriptPath, err)
+	}
+	if !exists {
+		return nil
+	}
+
+	absPath, absErr := filepath.Abs(scriptPath)
+	if absErr != nil {
+		absPath = scriptPath
+	}
+
+	if _, err := s.getRunner()(ctx, "bash", absPath); err != nil {
+		return fmt.Errorf("failed to run global setup script %q: %w", scriptPath, err)
+	}
+
+	return nil
 }
 
 func (s *Scaffolder) applyStacks(targetDir string, stacks []string) error {

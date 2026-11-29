@@ -66,13 +66,17 @@ flowchart TD
 
 ## 3. Como Começar
 
-### Passo 1: Instalar o EGM Globalmente (1 vez por máquina)
+### Passo 1: Instalar Skills e Plugins Globais (automático no CLI ou manual)
+
+Ao criar um novo projeto com `new-dev-ai`, o CLI executa automaticamente `scripts/setup-global.sh` para garantir que os plugins e skills globais estejam instalados/atualizados em `~/.gemini/config/` (use `--skip-global-setup` apenas se quiser pular essa etapa).
+
+Para instalar ou atualizar manualmente neste computador sem criar um projeto:
 
 ```bash
 ./scripts/setup-global.sh
 ```
 
-Isso copia `global/plugins/egm` para `~/.gemini/config/plugins/egm/`, deixando `/egm-brainstorm`, `/egm-draft`, `/egm-review`, `/egm-resolve` e `/egm-drift-report` disponíveis em **todos os seus projetos** sem poluir cada repositório Git.
+Isso copia `global/plugins/egm` para `~/.gemini/config/plugins/egm/` (e eventuais diretórios de `global/skills/` para `~/.gemini/config/skills/`), deixando `/egm-brainstorm`, `/egm-draft`, `/egm-review`, `/egm-resolve` e `/egm-drift-report` disponíveis em **todos os seus projetos** sem poluir cada repositório Git.
 
 *(Para simular antes de aplicar, use `./scripts/setup-global.sh --dry-run`.)*
 
@@ -100,7 +104,7 @@ Ou selecione um ou mais perfis de **stack** disponíveis (`go`, `ts-react`, `nod
 ./new-dev-ai meu-saas --stack ts-react,node-backend
 ```
 
-O CLI clona o template, mescla apenas as stacks escolhidas em `.agents/`, remove `app/`, `stacks/`, `global/`, `scripts/`, `quickstart.md` e `Antigravity+EGM+ECC.md`, garante `docs/designs/.gitkeep`, inicializa um Git limpo e preserva o `README.md` do template.
+O CLI clona o template, executa `scripts/setup-global.sh` para garantir as skills/plugins globais em `~/.gemini/config/`, mescla apenas as stacks escolhidas em `.agents/`, remove `app/`, `stacks/`, `global/`, `scripts/`, `quickstart.md` e `Antigravity+EGM+ECC.md`, garante `docs/designs/.gitkeep`, inicializa um Git limpo e preserva o `README.md` do template.
 
 ---
 

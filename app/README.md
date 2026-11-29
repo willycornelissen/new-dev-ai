@@ -5,11 +5,12 @@ Ferramenta de linha de comando desenvolvida em **Go (Go 1.23)** com **Cobra** pa
 ## 🚀 O que a ferramenta faz
 
 1. Clona o repositório template (`https://github.com/willycornelissen/new-dev-ai` por padrão).
-2. Opcionalmente aplica um ou mais perfis modulares de stack (`--stack`) copiando `stacks/<perfil>/` para `.agents/`.
-3. Remove os diretórios e documentos exclusivos do template (`app/`, `stacks/`, `global/`, `scripts/`, `quickstart.md`, `Antigravity+EGM+ECC.md`) e o histórico original (`.git/`).
-4. Garante a estrutura `docs/designs/.gitkeep` pronta para receber Design Docs do EGM.
-5. Inicializa um repositório Git limpo (`git init`) e preserva o `README.md` do template.
-6. Preserva o núcleo enxuto de `.agents/` (6 agentes, 7 skills, 6 rules e `hooks.json` determinístico) e `AGENTS.md`.
+2. Executa `scripts/setup-global.sh` (a menos que `--skip-global-setup` seja informado) para garantir que os plugins e skills globais do Antigravity estejam instalados e atualizados em `~/.gemini/config/`.
+3. Opcionalmente aplica um ou mais perfis modulares de stack (`--stack`) copiando `stacks/<perfil>/` para `.agents/`.
+4. Remove os diretórios e documentos exclusivos do template (`app/`, `stacks/`, `global/`, `scripts/`, `quickstart.md`, `Antigravity+EGM+ECC.md`) e o histórico original (`.git/`).
+5. Garante a estrutura `docs/designs/.gitkeep` pronta para receber Design Docs do EGM.
+6. Inicializa um repositório Git limpo (`git init`) e preserva o `README.md` do template.
+7. Preserva o núcleo enxuto de `.agents/` (6 agentes, 7 skills, 6 rules e `hooks.json` determinístico) e `AGENTS.md`.
 
 ---
 
@@ -49,10 +50,11 @@ Perfis suportados: `go`, `ts-react`, `node-backend`, `python`, `rust`.
 
 ```text
 Flags:
-      --dir string       Caminho do diretório de destino (padrão: nome do projeto)
-      --repo string      URL do repositório template (padrão: "https://github.com/willycornelissen/new-dev-ai")
-      --stack strings    Perfis opcionais de stack ECC (go, ts-react, node-backend, python, rust)
-  -h, --help             Exibe ajuda
+      --dir string          Caminho do diretório de destino (padrão: nome do projeto)
+      --repo string         URL do repositório template (padrão: "https://github.com/willycornelissen/new-dev-ai")
+      --skip-global-setup   Pula a execução automática de scripts/setup-global.sh
+      --stack strings       Perfis opcionais de stack ECC (go, ts-react, node-backend, python, rust)
+  -h, --help                Exibe ajuda
 ```
 
 ---
