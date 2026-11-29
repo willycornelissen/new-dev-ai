@@ -369,6 +369,7 @@ func TestScaffolder_Run(t *testing.T) {
 		expectedRemoved := []string{
 			filepath.Join("clean-proj", "app"),
 			filepath.Join("clean-proj", "quickstart.md"),
+			filepath.Join("clean-proj", "Antigravity+EGM+ECC.md"),
 			filepath.Join("clean-proj", "stacks"),
 			filepath.Join("clean-proj", "global"),
 			filepath.Join("clean-proj", "scripts"),

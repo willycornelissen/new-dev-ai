@@ -22,6 +22,7 @@ func setupMockRemoteRepo(t *testing.T) string {
 		"README.md":                            "# Original Template Readme\nSome description",
 		"AGENTS.md":                            "# Agent Instructions",
 		"quickstart.md":                        "# Quickstart Guide",
+		"Antigravity+EGM+ECC.md":               "# Process Guide",
 		".agents/hooks.json":                   `{"security-guardrails": {}}`,
 		".agents/agents/tdd-guide.md":          "# TDD Guide",
 		"stacks/go/agents/go-reviewer.md":      "# Go Reviewer",
@@ -91,8 +92,8 @@ func TestScaffoldIntegration_LocalRepo(t *testing.T) {
 		t.Fatalf("target directory %s does not exist", targetDir)
 	}
 
-	// 2. Template-only directories and quickstart.md must NOT exist
-	for _, excluded := range []string{"app", "quickstart.md", "stacks", "global", "scripts"} {
+	// 2. Template-only directories and docs must NOT exist
+	for _, excluded := range []string{"app", "quickstart.md", "Antigravity+EGM+ECC.md", "stacks", "global", "scripts"} {
 		excludedPath := filepath.Join(targetDir, excluded)
 		if exists, _ := fs.Exists(excludedPath); exists {
 			t.Errorf("expected %s to NOT exist in scaffolded project", excluded)

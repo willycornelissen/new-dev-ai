@@ -52,7 +52,7 @@ docs/designs/ ready for EGM specs — excluding template-only directories.`,
 			if len(stacks) > 0 {
 				cmd.Println(fmt.Sprintf("🧩 Applied stack profile(s): %s.", strings.Join(stacks, ", ")))
 			}
-			cmd.Println("🧹 Excluded template-only paths (app/, stacks/, global/, scripts/, quickstart.md).")
+			cmd.Println("🧹 Excluded template-only paths (app/, stacks/, global/, scripts/, quickstart.md, Antigravity+EGM+ECC.md).")
 			cmd.Println("📐 Initialized docs/designs/ for EGM specs.")
 			cmd.Println("🔧 Initialized fresh Git repository.")
 			cmd.Println("📝 Initialized README.md.")

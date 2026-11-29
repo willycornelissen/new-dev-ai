@@ -59,7 +59,7 @@ flowchart TD
 │   └── designs/                  # Diretório padrão para Design Docs do EGM
 ├── app/                          # CLI new-dev-ai em Go (removido dos projetos gerados)
 ├── AGENTS.md                     # Instruções enxutas de orquestração para o Antigravity
-└── EGM-ECC process.md            # Guia detalhado do ciclo de vida v2
+└── Antigravity+EGM+ECC.md        # Guia detalhado do ciclo de vida v2
 ```
 
 ---
@@ -100,7 +100,7 @@ Ou selecione um ou mais perfis de **stack** disponíveis (`go`, `ts-react`, `nod
 ./new-dev-ai meu-saas --stack ts-react,node-backend
 ```
 
-O CLI clona o template, mescla apenas as stacks escolhidas em `.agents/`, remove `app/`, `stacks/`, `global/`, `scripts/` e `quickstart.md`, garante `docs/designs/.gitkeep`, inicializa um Git limpo e cria um `README.md` inicial.
+O CLI clona o template, mescla apenas as stacks escolhidas em `.agents/`, remove `app/`, `stacks/`, `global/`, `scripts/`, `quickstart.md` e `Antigravity+EGM+ECC.md`, garante `docs/designs/.gitkeep`, inicializa um Git limpo e cria um `README.md` inicial.
 
 ---
 
@@ -134,4 +134,4 @@ O CLI clona o template, mescla apenas as stacks escolhidas em `.agents/`, remove
 4. **Planejar e Codificar**: `/plan` (ou `/boost`) seguido do ciclo TDD (`tdd-guide` / `tdd-workflow`).
 5. **Auditar e Entregar**: `code-reviewer`, `security-reviewer`, `/browser` (para UI) e `/egm-drift-report docs/designs/<feature>.md` antes do PR.
 
-Para detalhes completos e matriz RACI, consulte [EGM-ECC process.md](file:///home/willy/Dablio/new-dev-ai/EGM-ECC%20process.md).
+Para detalhes completos e matriz RACI, consulte [Antigravity+EGM+ECC.md](./Antigravity+EGM+ECC.md).

@@ -225,6 +225,7 @@ func (s *Scaffolder) removeExcludedPaths(targetDir string) error {
 	}{
 		{relPath: "app", label: "app directory"},
 		{relPath: "quickstart.md", label: "quickstart.md"},
+		{relPath: "Antigravity+EGM+ECC.md", label: "Antigravity+EGM+ECC.md"},
 		{relPath: "stacks", label: "stacks directory"},
 		{relPath: "global", label: "global directory"},
 		{relPath: "scripts", label: "scripts directory"},
