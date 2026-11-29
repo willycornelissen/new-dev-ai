@@ -1,13 +1,22 @@
 # Especificação: new-dev-ai
 
 ## 1. Objetivo & Contexto
-* **O que faz**: Aplicação CLI que gera um scaffold para um projeto de desenvolvimento usando IA. A aplicação vai receber o nome do diretório que será criado, contendo o conteúdo do repositório https://github.com/willycornelissen/new-dev-ai menos o diretório app e o arquivo quickstart.md. O Git deve ser inicializado neste novo diretório criado. O novo arquivo README.md deve conter apenas o nome passado como parâmetro como título. 
-* **Para quem**: Desenvolver solo
-* **O que NÃO faz (Não-Objetivos / Out of Scope)**: Não precisa clonar o diretório app nem o arquivo quickstart.md no novo diretório criado
+* **O que faz**: Aplicação CLI em Go que gera um scaffold enxuto para projetos desenvolvidos com **Antigravity App**, **EGM global** e **ECC modular**. Clona o repositório template (`https://github.com/willycornelissen/new-dev-ai`), aplica opcionalmente perfis de stack (`--stack`) de `stacks/<perfil>/` dentro de `.agents/`, remove artefatos exclusivos do template (`app/`, `stacks/`, `global/`, `scripts/`, `quickstart.md` e `.git/`), garante `docs/designs/.gitkeep`, inicializa um novo repositório Git e gera `README.md` com `# <nome-do-projeto>`.
+* **Para quem**: Desenvolvedores utilizando o Antigravity App com EGM instalado globalmente via `scripts/setup-global.sh`.
+* **O que NÃO faz (Não-Objetivos / Out of Scope)**:
+  - Não instala arquivos globais em `~/.gemini/config/` (responsabilidade de `scripts/setup-global.sh`).
+  - Não copia todas as stacks do ECC para o novo projeto quando `--stack` não é informado (mantém apenas o Core agnóstico e `hooks.json`).
 
 ## 2. Entradas, Saídas e Interfaces (I/O)
-* **Entradas**: O nome do diretório a ser criado com o clone de https://github.com/willycornelissen/new-dev-ai.
-* **Saídas**: O diretório criado, com o git inicializado e o README.md inicializado com o nome do projeto.
-* **Exemplo de Uso**: new-dev-ai hello-world
+* **Argumento Posicional**: `<nome-do-projeto>` (validado contra path traversal, flags e caracteres inválidos).
+* **Flags**:
+  - `--dir <caminho>`: Diretório de destino (padrão: `<nome-do-projeto>`).
+  - `--repo <url>`: URL ou caminho Git do template (padrão: `https://github.com/willycornelissen/new-dev-ai`).
+  - `--stack <perfis>`: Lista separada por vírgula ou repetida com perfis válidos (`go`, `ts-react`, `node-backend`, `python`, `rust`).
+* **Saídas**: Diretório criado com `.agents/` enxuto (+ stacks selecionadas), `.agents/hooks.json`, `AGENTS.md`, `docs/designs/.gitkeep`, `.git/` inicializado e `README.md`.
+* **Exemplos de Uso**:
   ```bash
-  ./new-dev-ai <nome-do-projeto>
+  ./new-dev-ai hello-world
+  ./new-dev-ai minha-api --stack go
+  ./new-dev-ai meu-app --stack ts-react,node-backend --dir /caminho/para/meu-app
+  ```

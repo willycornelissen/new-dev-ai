@@ -54,7 +54,15 @@ func (s *Scaffolder) Run(ctx context.Context, opts Options) (err error) {
 		return fmt.Errorf("failed to clone repository: %w", err)
 	}
 
+	if err = s.applyStacks(normalizedOpts.TargetDir, normalizedOpts.Stacks); err != nil {
+		return err
+	}
+
 	if err = s.removeExcludedPaths(normalizedOpts.TargetDir); err != nil {
+		return err
+	}
+
+	if err = s.ensureDesignsDir(normalizedOpts.TargetDir); err != nil {
 		return err
 	}
 
@@ -93,6 +101,11 @@ func (s *Scaffolder) validateAndNormalizeOptions(opts Options) (Options, error) 
 		return Options{}, ErrInvalidRepoURL
 	}
 
+	stacks, err := normalizeAndValidateStacks(opts.Stacks)
+	if err != nil {
+		return Options{}, err
+	}
+
 	projectName := filepath.Base(rawName)
 	if projectName == "." || projectName == string(filepath.Separator) {
 		projectName = rawName
@@ -102,7 +115,45 @@ func (s *Scaffolder) validateAndNormalizeOptions(opts Options) (Options, error) 
 		ProjectName: projectName,
 		TargetDir:   targetDir,
 		RepoURL:     repoURL,
+		Stacks:      stacks,
 	}, nil
+}
+
+func normalizeAndValidateStacks(raw []string) ([]string, error) {
+	if len(raw) == 0 {
+		return nil, nil
+	}
+
+	seen := make(map[string]struct{})
+	normalized := make([]string, 0, len(raw))
+
+	for _, entry := range raw {
+		for _, part := range strings.Split(entry, ",") {
+			s := strings.ToLower(strings.TrimSpace(part))
+			if s == "" || s == "none" {
+				continue
+			}
+			if !isValidStack(s) {
+				return nil, fmt.Errorf("%w: %q (valid: %s)", ErrInvalidStack, s, strings.Join(ValidStacks, ", "))
+			}
+			if _, exists := seen[s]; exists {
+				continue
+			}
+			seen[s] = struct{}{}
+			normalized = append(normalized, s)
+		}
+	}
+
+	return normalized, nil
+}
+
+func isValidStack(stack string) bool {
+	for _, valid := range ValidStacks {
+		if stack == valid {
+			return true
+		}
+	}
+	return false
 }
 
 func isValidProjectName(name string) bool {
@@ -144,20 +195,67 @@ func isValidRepoURL(repo string) bool {
 	return true
 }
 
+func (s *Scaffolder) applyStacks(targetDir string, stacks []string) error {
+	if len(stacks) == 0 {
+		return nil
+	}
+
+	agentsDst := filepath.Join(targetDir, ".agents")
+	for _, stack := range stacks {
+		stackSrc := filepath.Join(targetDir, "stacks", stack)
+		exists, err := s.fs.Exists(stackSrc)
+		if err != nil {
+			return fmt.Errorf("failed to inspect stack profile %q: %w", stack, err)
+		}
+		if !exists {
+			return fmt.Errorf("stack profile %q not found in template", stack)
+		}
+		if err := s.fs.CopyDir(stackSrc, agentsDst); err != nil {
+			return fmt.Errorf("failed to apply stack %q: %w", stack, err)
+		}
+	}
+
+	return nil
+}
+
 func (s *Scaffolder) removeExcludedPaths(targetDir string) error {
-	appDir := filepath.Join(targetDir, "app")
-	if err := s.fs.RemoveAll(appDir); err != nil {
-		return fmt.Errorf("failed to remove app directory: %w", err)
+	excluded := []struct {
+		relPath string
+		label   string
+	}{
+		{relPath: "app", label: "app directory"},
+		{relPath: "quickstart.md", label: "quickstart.md"},
+		{relPath: "stacks", label: "stacks directory"},
+		{relPath: "global", label: "global directory"},
+		{relPath: "scripts", label: "scripts directory"},
+		{relPath: ".git", label: "existing git metadata"},
 	}
 
-	quickstartPath := filepath.Join(targetDir, "quickstart.md")
-	if err := s.fs.RemoveAll(quickstartPath); err != nil {
-		return fmt.Errorf("failed to remove quickstart.md: %w", err)
+	for _, item := range excluded {
+		p := filepath.Join(targetDir, item.relPath)
+		if err := s.fs.RemoveAll(p); err != nil {
+			return fmt.Errorf("failed to remove %s: %w", item.label, err)
+		}
 	}
 
-	gitDir := filepath.Join(targetDir, ".git")
-	if err := s.fs.RemoveAll(gitDir); err != nil {
-		return fmt.Errorf("failed to remove existing git metadata: %w", err)
+	return nil
+}
+
+func (s *Scaffolder) ensureDesignsDir(targetDir string) error {
+	designsDir := filepath.Join(targetDir, "docs", "designs")
+	if err := s.fs.MkdirAll(designsDir, 0755); err != nil {
+		return fmt.Errorf("failed to create docs/designs directory: %w", err)
+	}
+
+	gitkeepPath := filepath.Join(designsDir, ".gitkeep")
+	exists, err := s.fs.Exists(gitkeepPath)
+	if err != nil {
+		return fmt.Errorf("failed to check %s: %w", gitkeepPath, err)
+	}
+	if !exists {
+		if err := s.fs.WriteFile(gitkeepPath, []byte{}, 0644); err != nil {
+			return fmt.Errorf("failed to write %s: %w", gitkeepPath, err)
+		}
 	}
 
 	return nil

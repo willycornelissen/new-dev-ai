@@ -1,179 +1,148 @@
-# Processo de Engenharia de Software Assistido por IA: EGM + ECC
+# Processo de Engenharia Assistido por IA: Antigravity App + EGM + ECC Enxuto
 
-Este documento descreve o fluxo de trabalho integrado unindo o **EGM (*Elephant-Goldfish Model*)** e o **ECC (*Everything Claude Code*)**. 
-
-A integração desses dois frameworks combina a capacidade do **EGM** de conceber, rascunhar e estressar especificações arquiteturais com revisores imparciais de contexto limpo (*Goldfish*), com a potência do **ECC** de executar engenharia prática, desenvolvimento guiado por testes (TDD), cura cirúrgica de builds e auditoria técnica de código em 68 especialidades.
+Este guia descreve o fluxo de trabalho v2 integrando os recursos nativos do **Antigravity App**, o **EGM (*Elephant-Goldfish Model*)** instalado globalmente e um **ECC (*Everything Claude Code*) enxuto e modular** por projeto.
 
 ---
 
-## 1. Visão Geral da Arquitetura Integrada
+## 1. Por que a Arquitetura Mudou?
+
+No modelo anterior, cada repositório copiava o pacote completo do ECC (68+ agentes, 125+ skills, 120+ rules e 94 workflows legados) além do plugin EGM dentro de `.agents/`. No **Antigravity App**, isso gerava estouro do orçamento de contexto (*context budget overflow*), ocultando skills úteis e duplicando recursos que o próprio Antigravity já oferece nativamente.
+
+A arquitetura v2 resolve isso com **duas camadas** e **guardrails determinísticos**:
+
+```mermaid
+flowchart LR
+    subgraph Global["Camada Global (~/.gemini/config/)"]
+        EGM["Plugin EGM (Goldfish + /egm-*)"]
+        Plugins["Plugins Transversais (chrome-devtools, figma, firebase, stitch)"]
+        Native["Comandos Nativos (/plan, /grill-me, /boost, /goal, /browser, /compact, /learn)"]
+    end
+
+    subgraph Template["Repositório Template (new-dev-ai)"]
+        Stacks["stacks/ (go, ts-react, node-backend, python, rust)"]
+        CLI["CLI new-dev-ai --stack"]
+    end
+
+    subgraph Project["Workspace do Projeto (.agents/)"]
+        Core["ECC Core (6 agentes, 7 skills, 6 rules)"]
+        StackSel["Apenas a Stack Selecionada"]
+        Hooks["hooks.json + guardrails.py (PreToolUse)"]
+        Designs["docs/designs/ (Specs EGM)"]
+    end
+
+    Global --> Project
+    CLI -->|"copia Core + --stack"| Project
+    Stacks --> CLI
+```
+
+---
+
+## 2. Ciclo de Vida Integrado (v2)
 
 ```mermaid
 flowchart TD
-    subgraph Fase1_2["Fase I: Concepção & Design Técnico (EGM)"]
-        Idea["Ideia / Requisito Complexo"] --> Brainstorm["1. Brainstorming (egm-brainstorm)"]
-        Brainstorm --> Brief["Briefing de Conceitos (concepts_brief.md)"]
-        Brief --> Draft["2. Redação do Design Doc (egm-draft)"]
-        Draft --> DesignDoc["Design Doc Preliminar (docs/designs/*.md)"]
+    subgraph F1["Fase I: Ideação & Design Técnico (EGM Global + Antigravity)"]
+        Idea["Ideia / Requisito"] --> BS["1. /egm-brainstorm ou /grill-me"]
+        BS --> Brief["Premissas Alinhadas (concepts_brief.md)"]
+        Brief --> Draft["2. /egm-draft (docs/designs/*.md)"]
+        Draft --> Canvas["Revisão Visual (Artifact / plan-canvas)"]
     end
 
-    subgraph Fase3["Fase II: Estresse & Auditoria Imparcial (EGM Goldfish Swarm)"]
-        DesignDoc --> Swarm["3. Revisão Cruzada (egm-review / egm-synthesizer)"]
-        Swarm --> Z["egm-zoom-out (Simplicidade & YAGNI)"]
-        Swarm --> D["egm-design (Escalabilidade & Riscos)"]
-        Swarm --> IR["egm-implementation-readiness (Acionabilidade)"]
-        Swarm --> S["egm-style / comprehension (Clareza)"]
-        Z & D & IR & S --> Consensus["Spec Aprovada sem Incertezas"]
+    subgraph F2["Fase II: Estresse Imparcial (Goldfish Swarm)"]
+        Canvas --> Review["3. /egm-review (egm-synthesizer ou run_workflow)"]
+        Review --> Z["egm-zoom-out (YAGNI & Simplicidade)"]
+        Review --> D["egm-design (Escalabilidade & Riscos)"]
+        Review --> IR["egm-implementation-readiness (Acionabilidade)"]
+        Review --> SC["egm-style & egm-comprehension (Clareza)"]
+        Z & D & IR & SC --> Approved["Design Doc Aprovado"]
     end
 
-    subgraph Fase4_5["Fase III: Planejamento & Implementação TDD (ECC)"]
-        Consensus --> HandOff["4. Hand-off para o ECC (/plan docs/designs/*.md)"]
-        HandOff --> Plan["Plano de Tarefas (.claude/plans/*.plan.md)"]
-        Plan --> TDD["5. Implementação Guiada por Testes (ecc:tdd-guide)"]
-        TDD -->|Compilador quebrou| Resolvers["Build Resolvers Cirúrgicos (build-error-resolver)"]
-        Resolvers -->|Diff Mínimo| TDD
+    subgraph F3["Fase III: Planejamento Nativo & TDD (Antigravity + ECC Enxuto)"]
+        Approved --> Plan["4. /plan ou /boost (Dois Modelos: Plan/Execute)"]
+        Plan --> TDD["5. Ciclo TDD (tdd-guide / tdd-workflow)"]
+        TDD -->|"PreToolUse"| Guard["hooks.json (guardrails.py)"]
+        TDD -->|"Erro de build"| Resolve["build-error-resolver / *-build-resolver"]
+        Resolve --> TDD
     end
 
-    subgraph Fase6_7["Fase IV: Qualidade, Segurança & Fechamento (ECC + EGM)"]
-        TDD --> Reviewers["6. Auditoria de Código & Segurança (ecc:*-reviewer)"]
-        Reviewers --> Drift["7. Checagem de Deriva (egm-drift-report)"]
-        Drift --> PR["Abertura de PR (/pr)"]
+    subgraph F4["Fase IV: Auditoria, UI & Fechamento"]
+        TDD --> Audit["6. code-reviewer + security-reviewer + *-reviewer"]
+        Audit --> UI["/browser + chrome-devtools-plugin (A11y / Perf)"]
+        UI --> Drift["7. /egm-drift-report (Design vs. Código)"]
+        Drift --> PR["verification-loop + git-workflow + PR"]
     end
 ```
 
 ---
 
-## 2. Por que Integrar EGM e ECC?
+## 3. Passo a Passo no Antigravity App
 
-| Critério | EGM (*Elephant-Goldfish Model*) | ECC (*Everything Claude Code*) |
-| :--- | :--- | :--- |
-| **Ponto Forte** | Raciocínio arquitetural, desafio de premissas, design de sistemas e redação de especificações imunes a floreios. | Execução pragmática de código, conformidade de linguagem, esteiras SDLC automatizadas e testes de ponta a ponta. |
-| **Mecanismo de Revisão** | **Zero-Context (*Goldfish*)**: Subagentes sem histórico que avaliam documentos como se fossem novos membros da equipe. | **Deep-Context & Heurísticas**: Especialistas que conhecem a stack, o runtime e as regras do repositório. |
-| **Papel na Esteira** | Fases preliminares: da ideia ao *Design Doc* final aprovado. | Fases ativas: da quebra em tarefas ao código testado, auditado e enviado ao Git. |
+### Passo 1: Ideação e Alinhamento (`/egm-brainstorm` + `/grill-me`)
+- **Objetivo**: Explorar o problema, descartar falsas premissas e fechar trade-offs antes de escrever código.
+- **Como usar**:
+  - Acione `/egm-brainstorm <ideia>` para debate crítico (*no glazing*) com o Elefante.
+  - Quando surgirem decisões arquiteturais abertas com múltiplos caminhos válidos, use o comando nativo **`/grill-me`** para uma entrevista estruturada rápida até fechar o escopo.
+- **Saída**: `concepts_brief.md` (ou decisões registradas na conversa/artifact).
 
----
+### Passo 2: Redação do Design Doc (`/egm-draft` + `plan-canvas`)
+- **Objetivo**: Consolidar arquitetura, contratos de API, esquema de dados, arquivos impactados e estratégia de testes.
+- **Como usar**:
+  - Execute `/egm-draft` para gerar `docs/designs/<feature>.md`.
+  - Para revisar e comentar seções visuais ou planos longos diretamente no navegador local, use a skill **`plan-canvas`** (ou `generative_ui` para diagramas e comparações interativas).
+- **Saída**: `docs/designs/<feature>.md`.
 
-## 3. Passo a Passo do Processo Integrado
+### Passo 3: Revisão Imparcial Goldfish (`/egm-review` + `run_workflow` / `/teamwork`)
+- **Objetivo**: Auditar o Design Doc com subagentes de contexto limpo (*Goldfish*) que não participaram do brainstorming.
+- **Subagentes acionados**: `egm-zoom-out`, `egm-comprehension`, `egm-design`, `egm-codebase-details`, `egm-style`, `egm-structural`, `egm-implementation-readiness`, coordenados pelo `egm-synthesizer`.
+- **Aceleração no Antigravity**: Em especificações extensas ou revisões em lote, combine com **`run_workflow`** (fan-out paralelo em Python) ou **`/teamwork`** (board compartilhado).
+- **Resolução**: Use `/egm-resolve` para incorporar os achados (Blocker / Major / Nit) até aprovação.
 
----
+### Passo 4: Planejamento Operacional (`/plan` + `/boost`)
+- **O que mudou**: Em vez de depender de comandos e diretórios de planejamento legados do ECC, usamos o **`/plan` nativo do Antigravity App**.
+- **Por quê**: O Antigravity opera nativamente em **arquitetura Plan/Execute em dois modelos** — um modelo mais forte planeja e revisa desvios, enquanto um modelo rápido executa os passos em ordem.
+- **Quando usar `/boost`**: Em tarefas complexas de engenharia ou refatorações amplas que exigem múltiplas perspectivas e verificação rigorosa.
 
-### Passo 1: Ideação e Alinhamento Conceitual (EGM)
-* **Objetivo**: Explorar o espaço do problema, elencar requisitos e descartar falsas soluções antes de pensar em código.
-* **Ferramenta / Skill**: `egm-brainstorm`
-* **Como Funciona**:
-  1. O usuário aciona o brainstorming com o assistente principal (**o Elefante**).
-  2. O Elefante conduz um diálogo desafiador: faz perguntas incômodas sobre *quem tem o problema*, *por que alternativas óbvias falham* e *quais restrições existem*.
-  3. O modelo aplica diretrizes anti-adulação (*no glazing*): recusa elogios vazios, aponta fragilidades lógicas e exige consenso nos trade-offs fundamentais.
-* **Artefato de Saída**: Um resumo de discussão ou briefing de conceitos (`concepts_brief.md`).
+### Passo 5: Implementação TDD + Guardrails Determinísticos (`tdd-guide` + `hooks.json`)
+- **Metodologia**: Ciclo **Red → Green → Refactor** guiado por `tdd-guide` e `tdd-workflow`, mantendo cobertura $\ge 80\%$.
+- **Ciclos autônomos longos**: Use **`/goal`** quando quiser que o agente trabalhe até atingir todos os critérios de verificação (testes verdes + build limpo).
+- **Cura cirúrgica de build**: Erros de compilação são resolvidos com diff mínimo por `build-error-resolver` (ou o resolver da stack instalada, como `go-build-resolver`, `react-build-resolver`, `rust-build-resolver`).
+- **Proteção real via `hooks.json`**: Diferente das antigas regras em texto (`*-hooks.md`), `.agents/hooks.json` executa `.agents/hooks/guardrails.py` em `PreToolUse` para bloquear deterministicamente:
+  - `rm -rf` em `/`, `~` ou `$HOME`;
+  - `git push --force/-f` em `main` ou `master`;
+  - escrita direta ou `git commit` em stage de `.env` / `.env.local` (permitindo `.env.example`, `.env.sample`, `.env.template`);
+  - vazamento de segredos conhecidos (chaves privadas, tokens AWS `AKIA...`, GitHub `ghp_`/`github_pat_`, Google `AIza...`, Slack `xox...`).
 
----
+### Passo 6: Auditoria Técnica, Segurança e UI
+- **Código e Segurança**: Acione `code-reviewer`, `security-reviewer`, `silent-failure-hunter` e o revisor da stack do projeto (ex.: `go-reviewer`, `typescript-reviewer`, `react-reviewer`, `python-reviewer`, `rust-reviewer`).
+- **Interface, E2E e Acessibilidade**: Em projetos web, aproveite os recursos já disponíveis no Antigravity:
+  - **`/browser`** (subagente `browser` nativo) para testar fluxos reais na UI;
+  - **`chrome-devtools-plugin`** (`a11y-debugging`, `memory-leak-debugging`) para acessibilidade e perfil de memória;
+  - **`figma`** / **`stitch`** para alinhamento com design systems e telas.
 
-### Passo 2: Redação do Design Doc Técnico (EGM)
-* **Objetivo**: Estruturar a solução técnica completa, contratos de interfaces, modelo de dados e lista de arquivos impactados.
-* **Ferramenta / Skill**: `egm-draft`
-* **Por que isenta o [`/plan-prd`](file:///home/willycornelissen/Desktop/Dablio/ecc/.agents/workflows/plan-prd.md) do ECC?**:
-  O comando `/plan-prd` do ECC foca apenas no escopo abstrato de produto (*"o que fazer sem citar implementação"*). O `egm-draft` do EGM vai muito além: ele já consolida a proposta técnica de engenharia, arquitetura e lista de arquivos afetados em um único *Design Document* formal.
-* **Como Funciona**:
-  1. O Elefante lê o `concepts_brief.md` e monta iterativamente o documento em `docs/designs/<nome-da-feature>.md`.
-  2. São descritos:
-     * *Contexto e Motivação*;
-     * *Objetivos e Não-Objetivos* (*Out of Scope*);
-     * *Arquitetura Proposta e Diagramas de Sequência*;
-     * *Contratos de API e Esquemas de Dados*;
-     * *Seção de Implementação Detalhada*: lista exata de todos os arquivos a criar, modificar ou remover.
-* **Artefato de Saída**: `docs/designs/<nome-da-feature>.md`.
-
----
-
-### Passo 3: Fogo Cruzado e Revisão Imparcial com Subagentes Goldfish (EGM)
-* **Objetivo**: Estressar o documento técnico com revisores independentes que **não participaram da conversa**, eliminando premissas ocultas e vieses.
-* **Ferramenta / Agente**: `egm-review` orquestrado pelo [`egm-synthesizer`](file:///home/willycornelissen/.gemini/config/plugins/egm/agents/synthesizer.md).
-* **Os Revisores Goldfish em Ação Paralela**:
-  * [`egm-zoom-out`](file:///home/willycornelissen/.gemini/config/plugins/egm/agents/zoom_out.md): Desafia a complexidade. Questiona: *"Estamos construindo algo desnecessário? Isso viola YAGNI? Há bibliotecas prontas no projeto?"*
-  * [`egm-design`](file:///home/willycornelissen/.gemini/config/plugins/egm/agents/design_critic.md): Procura riscos de concorrência, gargalos de infraestrutura, latência e falhas de escalabilidade.
-  * [`egm-implementation-readiness`](file:///home/willycornelissen/.gemini/config/plugins/egm/agents/implementation_readiness.md): Atua como o desenvolvedor que vai codificar. Verifica se o plano deixa dúvidas em aberto ou se está 100% acionável.
-  * [`egm-style`](file:///home/willycornelissen/.gemini/config/plugins/egm/agents/style.md) e [`egm-comprehension`](file:///home/willycornelissen/.gemini/config/plugins/egm/agents/comprehension.md): Removem prolixidade e clarificam termos obscuros.
-* **Resultado**: O [`egm-synthesizer`](file:///home/willycornelissen/.gemini/config/plugins/egm/agents/synthesizer.md) agrupa os achados por criticidade (🔴 Blocker, 🟡 Major, 🟢 Nit). O usuário e o Elefante corrigem os pontos até que o documento obtenha veredicto de aprovação.
+### Passo 7: Checagem de Deriva e Entrega (`/egm-drift-report` + `verification-loop` + PR)
+- Execute `verification-loop` e `git-workflow` antes de finalizar.
+- Execute **`/egm-drift-report docs/designs/<feature>.md`** para validar que o código implementado no Git não desviou dos contratos aprovados no Design Doc.
+- Use **`/compact`** ao encerrar fases longas para liberar contexto e **`/learn`** quando descobrir uma convenção que deva persistir no projeto.
 
 ---
 
-### Passo 4: Hand-off para o ECC — Planejamento Operacional
-* **Objetivo**: Traduzir o Design Doc aprovado em um plano tático de execução de engenharia.
-* **Ferramenta / Agente**: Comando `/plan` consumindo a especificação do EGM, acionando o [`planner`](file:///home/willycornelissen/Desktop/Dablio/ecc/.agents/agents/planner.md) do ECC:
-  ```bash
-  /plan docs/designs/<nome-da-feature>.md
-  ```
-* **Como Funciona**:
-  1. O [`planner`](file:///home/willycornelissen/Desktop/Dablio/ecc/.agents/agents/planner.md) ingere o design doc aprovado.
-  2. Como os arquivos e a lógica já foram estressados no EGM, o [`planner`](file:///home/willycornelissen/Desktop/Dablio/ecc/.agents/agents/planner.md) foca estritamente na **ordem cronológica de desenvolvimento**, quebra de testes e dependências imediatas.
-* **Artefato de Saída**: `.claude/plans/<nome-da-feature>.plan.md`.
+## 4. Matriz de Responsabilidades (RACI v2)
 
----
-
-### Passo 5: Implementação Guiada por Testes (TDD) e Resolução de Builds (ECC)
-* **Objetivo**: Escrever código robusto com garantia de cobertura e correção mecânica de falhas.
-* **Ferramenta / Agente**: [`tdd-guide`](file:///home/willycornelissen/Desktop/Dablio/ecc/.agents/agents/tdd-guide.md) e o catálogo de *Build Resolvers*.
-* **Como Funciona**:
-  1. O desenvolvedor / assistente aciona o ciclo TDD:
-     * **Red**: Escreve o teste unitário/integração que falha.
-     * **Green**: Implementa o código mínimo estritamente necessário para passar no teste.
-     * **Refactor**: Limpa o código mantendo os testes verdes.
-  2. **Tratamento de Quebras**: Se o compilador, empacotador ou checagem de tipos acusar erro, o orquestrador aciona imediatamente o resolver cirúrgico correspondente:
-     * Para erros de compilação web/TS: [`build-error-resolver`](file:///home/willycornelissen/Desktop/Dablio/ecc/.agents/agents/build-error-resolver.md) ou [`react-build-resolver`](file:///home/willycornelissen/Desktop/Dablio/ecc/.agents/agents/react-build-resolver.md).
-     * Para erros em Go, Rust, Python, etc.: [`go-build-resolver`](file:///home/willycornelissen/Desktop/Dablio/ecc/.agents/agents/go-build-resolver.md), [`rust-build-resolver`](file:///home/willycornelissen/Desktop/Dablio/ecc/.agents/agents/rust-build-resolver.md), etc.
-     * *Regra de Ouro*: O resolver aplica diffs mínimos cirúrgicos, sem refatorações oportunistas.
-
----
-
-### Passo 6: Auditoria de Código, Segurança e Qualidade (ECC)
-* **Objetivo**: Blindar o código contra vulnerabilidades, regressões e más práticas antes de gerar o pacote final.
-* **Ferramentas / Agentes**:
-  * **Revisores de Stack**:
-    * [`typescript-reviewer`](file:///home/willycornelissen/Desktop/Dablio/ecc/.agents/agents/typescript-reviewer.md) para tipagem e async/await;
-    * [`python-reviewer`](file:///home/willycornelissen/Desktop/Dablio/ecc/.agents/agents/python-reviewer.md) para PEP 8 e concorrência segura;
-    * [`go-reviewer`](file:///home/willycornelissen/Desktop/Dablio/ecc/.agents/agents/go-reviewer.md), [`react-reviewer`](file:///home/willycornelissen/Desktop/Dablio/ecc/.agents/agents/react-reviewer.md), etc.
-  * **Auditoria de Segurança Obrigatória**:
-    * [`security-reviewer`](file:///home/willycornelissen/Desktop/Dablio/ecc/.agents/agents/security-reviewer.md) faz varredura OWASP Top 10, sanitização de inputs, validação de permissões (IDOR) e vazamento de segredos.
-  * **Qualidade Complementar**:
-    * [`silent-failure-hunter`](file:///home/willycornelissen/Desktop/Dablio/ecc/.agents/agents/silent-failure-hunter.md): detecta promessas engolidas e blocos `catch` vazios.
-    * [`a11y-architect`](file:///home/willycornelissen/Desktop/Dablio/ecc/.agents/agents/a11y-architect.md): audita conformidade de acessibilidade (WCAG 2.2).
-
----
-
-### Passo 7: Verificação de Deriva e Abertura de PR (EGM + ECC)
-* **Objetivo**: Garantir que a implementação final correspondeu ao que foi originalmente desenhado e submeter a entrega.
-* **Ferramentas**:
-  1. **Relatório de Deriva (*Drift Report*) com EGM**:
-     * Execute `egm-drift-report docs/designs/<nome-da-feature>.md`.
-     * O subagente compara os arquivos modificados no Git com o que estava estipulado no Design Doc, alertando se novas rotas ou comportamentos não planejados foram introduzidos.
-  2. **Entrega com o ECC**:
-     * Execute o workflow `/pr`.
-     * O ECC executa a suíte de testes final, valida o estado do Git e gera a descrição do Pull Request vinculando os commits ao design doc.
-
----
-
-## 4. Matriz de Responsabilidades (RACI Integrada)
-
-| Etapa do Processo | Principal Responsável | Suporte / Subagentes | Artefato Gerado |
+| Etapa | Responsável Principal | Recursos / Subagentes | Artefato / Resultado |
 | :--- | :--- | :--- | :--- |
-| **Ideação & Requisitos** | Usuário + Elefante | `egm-brainstorm` | `concepts_brief.md` |
-| **Arquitetura & Especificação** | Elefante | `egm-draft` | `docs/designs/*.md` |
-| **Estresse & Desafio da Spec** | [`egm-synthesizer`](file:///home/willycornelissen/.gemini/config/plugins/egm/agents/synthesizer.md) | [`egm-design`](file:///home/willycornelissen/.gemini/config/plugins/egm/agents/design_critic.md), [`egm-zoom-out`](file:///home/willycornelissen/.gemini/config/plugins/egm/agents/zoom_out.md), [`egm-implementation-readiness`](file:///home/willycornelissen/.gemini/config/plugins/egm/agents/implementation_readiness.md) | Relatório de Veredito / Spec Final |
-| **Plano Tático de Tarefas** | [`planner`](file:///home/willycornelissen/Desktop/Dablio/ecc/.agents/agents/planner.md) (ECC) | [`code-architect`](file:///home/willycornelissen/Desktop/Dablio/ecc/.agents/agents/code-architect.md) | `.claude/plans/*.plan.md` |
-| **Codificação & Testes** | Desenvolvedor / Assistente | [`tdd-guide`](file:///home/willycornelissen/Desktop/Dablio/ecc/.agents/agents/tdd-guide.md), *Build Resolvers* | Código-fonte e testes ($\ge 80\%$ cobertura) |
-| **Auditoria Técnica & OWASP** | [`security-reviewer`](file:///home/willycornelissen/Desktop/Dablio/ecc/.agents/agents/security-reviewer.md) | Revisor da linguagem (`*-reviewer`) | Scorecard de qualidade |
-| **Conformidade com o Design** | `egm-drift-report` | Subagentes de leitura de diff | Relatório de paridade Design vs. Código |
-| **Fechamento e Git** | Workflow `/pr` (ECC) | [`git-workflow`](file:///home/willycornelissen/Desktop/Dablio/ecc/.agents/skills/git-workflow/SKILL.md) | Pull Request finalizado |
+| **Ideação** | Usuário + Elefante | `/egm-brainstorm`, `/grill-me` | `concepts_brief.md` |
+| **Especificação** | Elefante | `/egm-draft`, `plan-canvas` | `docs/designs/*.md` |
+| **Auditoria de Spec** | `egm-synthesizer` | Personas Goldfish (`egm-*`), `run_workflow` | Spec aprovada sem lacunas |
+| **Planejamento** | Antigravity Planner | `/plan`, `/boost` | Plano executável nativo |
+| **Codificação & TDD** | Antigravity Executor | `tdd-guide`, stack `--stack`, `/goal` | Código + testes ($\ge 80\%$) |
+| **Guardrails** | `.agents/hooks.json` | `.agents/hooks/guardrails.py` (`PreToolUse`) | Bloqueio determinístico de riscos |
+| **Revisão & UI** | `code-reviewer` + `security-reviewer` | `*-reviewer`, `/browser`, `chrome-devtools-plugin` | Código auditado e validado |
+| **Paridade & Entrega** | `/egm-drift-report` | `verification-loop`, `git-workflow` | Relatório de deriva + PR |
 
 ---
 
-## 5. Resumo das Regras de Convivência
+## 5. Regras de Convivência
 
-1. **Separação Clara de Funções**:
-   * O **EGM** governa o *quê*, o *porquê* e o *desenho arquitetural*;
-   * O **ECC** governa o *código*, os *testes*, os *compiladores* e a *segurança*.
-2. **Sem Retrabalho de PRD**:
-   * Se a funcionalidade passou pelo ciclo de design do EGM, **não execute `/plan-prd`**. Alimente diretamente o `/plan` ou o `tdd-guide` com o documento gerado em `docs/designs/`.
-3. **Isolamento de Contexto Mantido**:
-   * O enxame Goldfish do EGM garante que a arquitetura não tenha viés antes de começar.
-   * Os subagentes especialistas do ECC garantem que a implementação não quebre compilações e mantenha o padrão de produção.
+1. **Separação clara**: O **EGM** (global) governa *o quê* e *por quê*; o **Antigravity App** governa o *planejamento e execução*; o **ECC Enxuto** governa a *disciplina técnica da stack*.
+2. **Orçamento de contexto protegido**: Nunca importe todo o catálogo do ECC para `.agents/`. Use apenas o Core + o perfil da stack do projeto (`--stack`) ou classifique sob demanda com `agent-sort`.
+3. **Sem workflows legados**: Novos comandos reutilizáveis devem ser criados como **Skills** (`.agents/skills/<nome>/SKILL.md`), nunca como arquivos em `.agents/workflows/`.

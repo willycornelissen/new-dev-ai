@@ -103,4 +103,32 @@ func TestOSFS(t *testing.T) {
 			t.Errorf("expected directory to be removed")
 		}
 	})
+
+	t.Run("MkdirAll and CopyDir", func(t *testing.T) {
+		srcDir := filepath.Join(tempDir, "src-stack")
+		nestedSrc := filepath.Join(srcDir, "agents")
+		if err := fs.MkdirAll(nestedSrc, 0755); err != nil {
+			t.Fatalf("MkdirAll failed: %v", err)
+		}
+		if err := fs.WriteFile(filepath.Join(nestedSrc, "go-reviewer.md"), []byte("# Go Reviewer\n"), 0644); err != nil {
+			t.Fatalf("WriteFile failed: %v", err)
+		}
+
+		dstDir := filepath.Join(tempDir, "dst-agents")
+		if err := fs.CopyDir(srcDir, dstDir); err != nil {
+			t.Fatalf("CopyDir failed: %v", err)
+		}
+
+		copiedBytes, err := os.ReadFile(filepath.Join(dstDir, "agents", "go-reviewer.md"))
+		if err != nil {
+			t.Fatalf("failed to read copied file: %v", err)
+		}
+		if string(copiedBytes) != "# Go Reviewer\n" {
+			t.Errorf("unexpected copied content: %q", string(copiedBytes))
+		}
+
+		if err := fs.CopyDir(filepath.Join(tempDir, "missing-src"), dstDir); err == nil {
+			t.Fatalf("expected error copying missing source directory")
+		}
+	})
 }

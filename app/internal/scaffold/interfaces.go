@@ -15,6 +15,8 @@ type GitClient interface {
 type FS interface {
 	Exists(path string) (bool, error)
 	IsEmptyDir(path string) (bool, error)
+	MkdirAll(path string, perm os.FileMode) error
+	CopyDir(src, dst string) error
 	RemoveAll(path string) error
 	WriteFile(path string, data []byte, perm os.FileMode) error
 }

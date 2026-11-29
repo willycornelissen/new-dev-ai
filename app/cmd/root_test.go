@@ -73,7 +73,7 @@ func TestRootCmd(t *testing.T) {
 		}
 	})
 
-	t.Run("supports custom --repo and --dir flags", func(t *testing.T) {
+	t.Run("supports custom --repo, --dir and --stack flags", func(t *testing.T) {
 		runner := &mockScaffolderRunner{}
 		cmd := NewRootCmd(runner)
 
@@ -84,6 +84,7 @@ func TestRootCmd(t *testing.T) {
 			"custom-app",
 			"--repo", "https://github.com/custom/template",
 			"--dir", "/custom/target/dir",
+			"--stack", "go,ts-react",
 		})
 
 		err := cmd.Execute()
@@ -103,6 +104,12 @@ func TestRootCmd(t *testing.T) {
 		}
 		if call.TargetDir != "/custom/target/dir" {
 			t.Errorf("expected custom dir, got: %s", call.TargetDir)
+		}
+		if len(call.Stacks) != 2 || call.Stacks[0] != "go" || call.Stacks[1] != "ts-react" {
+			t.Errorf("expected stacks [go ts-react], got: %v", call.Stacks)
+		}
+		if !strings.Contains(outBuf.String(), "Applied stack profile(s): go, ts-react.") {
+			t.Errorf("expected stack summary in stdout, got: %s", outBuf.String())
 		}
 	})
 

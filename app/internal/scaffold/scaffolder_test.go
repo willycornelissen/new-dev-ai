@@ -341,15 +341,116 @@ func TestScaffolder_Run(t *testing.T) {
 	})
 
 	t.Run("handles README write failure", func(t *testing.T) {
+		// Verify README write failure
 		mockFS := NewMockFS()
 		mockFS.WriteFileFunc = func(path string, data []byte, perm os.FileMode) error {
-			return errors.New("write failure")
+			if strings.HasSuffix(path, "README.md") {
+				return errors.New("write failure")
+			}
+			return nil
 		}
 
 		scaffolder := NewScaffolder(&MockGitClient{}, mockFS)
 		err := scaffolder.Run(ctx, Options{ProjectName: "proj"})
 		if err == nil || !strings.Contains(err.Error(), "write failure") {
 			t.Fatalf("expected write failure error, got: %v", err)
+		}
+	})
+
+	t.Run("removes template-only directories and initializes docs/designs/.gitkeep", func(t *testing.T) {
+		mockFS := NewMockFS()
+		scaffolder := NewScaffolder(&MockGitClient{}, mockFS)
+
+		err := scaffolder.Run(ctx, Options{ProjectName: "clean-proj"})
+		if err != nil {
+			t.Fatalf("expected no error, got: %v", err)
+		}
+
+		expectedRemoved := []string{
+			filepath.Join("clean-proj", "app"),
+			filepath.Join("clean-proj", "quickstart.md"),
+			filepath.Join("clean-proj", "stacks"),
+			filepath.Join("clean-proj", "global"),
+			filepath.Join("clean-proj", "scripts"),
+			filepath.Join("clean-proj", ".git"),
+		}
+		removedSet := make(map[string]bool)
+		for _, p := range mockFS.RemovedPaths {
+			removedSet[p] = true
+		}
+		for _, expected := range expectedRemoved {
+			if !removedSet[expected] {
+				t.Errorf("expected %s to be removed, got: %v", expected, mockFS.RemovedPaths)
+			}
+		}
+
+		expectedDesignsDir := filepath.Join("clean-proj", "docs", "designs")
+		if len(mockFS.MkdirAllCalls) == 0 || mockFS.MkdirAllCalls[0] != expectedDesignsDir {
+			t.Errorf("expected MkdirAll(%s), got: %v", expectedDesignsDir, mockFS.MkdirAllCalls)
+		}
+		expectedGitkeep := filepath.Join(expectedDesignsDir, ".gitkeep")
+		if _, ok := mockFS.WrittenFiles[expectedGitkeep]; !ok {
+			t.Errorf("expected %s to be created", expectedGitkeep)
+		}
+	})
+
+	t.Run("applies valid stacks with normalization and deduplication", func(t *testing.T) {
+		mockFS := NewMockFS()
+		mockFS.ExistsFunc = func(path string) (bool, error) {
+			if strings.Contains(path, string(filepath.Separator)+"stacks"+string(filepath.Separator)) {
+				return true, nil
+			}
+			return false, nil
+		}
+
+		scaffolder := NewScaffolder(&MockGitClient{}, mockFS)
+		err := scaffolder.Run(ctx, Options{
+			ProjectName: "stacked-proj",
+			Stacks:      []string{" Go ", "none", "go,TS-REACT"},
+		})
+		if err != nil {
+			t.Fatalf("expected no error, got: %v", err)
+		}
+
+		if len(mockFS.CopyDirCalls) != 2 {
+			t.Fatalf("expected 2 CopyDir calls, got: %d (%v)", len(mockFS.CopyDirCalls), mockFS.CopyDirCalls)
+		}
+		expectedDst := filepath.Join("stacked-proj", ".agents")
+		if mockFS.CopyDirCalls[0].Src != filepath.Join("stacked-proj", "stacks", "go") || mockFS.CopyDirCalls[0].Dst != expectedDst {
+			t.Errorf("unexpected first CopyDir call: %+v", mockFS.CopyDirCalls[0])
+		}
+		if mockFS.CopyDirCalls[1].Src != filepath.Join("stacked-proj", "stacks", "ts-react") || mockFS.CopyDirCalls[1].Dst != expectedDst {
+			t.Errorf("unexpected second CopyDir call: %+v", mockFS.CopyDirCalls[1])
+		}
+	})
+
+	t.Run("rejects invalid stack profile", func(t *testing.T) {
+		scaffolder := NewScaffolder(&MockGitClient{}, NewMockFS())
+		err := scaffolder.Run(ctx, Options{
+			ProjectName: "bad-stack-proj",
+			Stacks:      []string{"go", "cobol"},
+		})
+		if err == nil {
+			t.Fatalf("expected ErrInvalidStack, got nil")
+		}
+		if !errors.Is(err, ErrInvalidStack) {
+			t.Errorf("expected ErrInvalidStack, got: %v", err)
+		}
+	})
+
+	t.Run("fails when requested stack directory is missing in cloned template", func(t *testing.T) {
+		mockFS := NewMockFS()
+		mockFS.ExistsFunc = func(path string) (bool, error) {
+			return false, nil
+		}
+
+		scaffolder := NewScaffolder(&MockGitClient{}, mockFS)
+		err := scaffolder.Run(ctx, Options{
+			ProjectName: "missing-stack-proj",
+			Stacks:      []string{"rust"},
+		})
+		if err == nil || !strings.Contains(err.Error(), "not found in template") {
+			t.Fatalf("expected missing stack error, got: %v", err)
 		}
 	})
 }

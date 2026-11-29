@@ -19,12 +19,16 @@ func setupMockRemoteRepo(t *testing.T) string {
 
 	// Create files simulating the template repo
 	files := map[string]string{
-		"README.md":              "# Original Template Readme\nSome description",
-		"AGENTS.md":              "# Agent Instructions",
-		"quickstart.md":          "# Quickstart Guide",
-		".agents/plugin.json":    `{"name": "egm"}`,
-		"app/spec.md":            "# Spec",
-		"app/main.go":            "package main\nfunc main() {}",
+		"README.md":                            "# Original Template Readme\nSome description",
+		"AGENTS.md":                            "# Agent Instructions",
+		"quickstart.md":                        "# Quickstart Guide",
+		".agents/hooks.json":                   `{"security-guardrails": {}}`,
+		".agents/agents/tdd-guide.md":          "# TDD Guide",
+		"stacks/go/agents/go-reviewer.md":      "# Go Reviewer",
+		"global/plugins/egm/plugin.json":       `{"name": "egm"}`,
+		"scripts/setup-global.sh":              "#!/usr/bin/env bash\n",
+		"app/spec.md":                          "# Spec",
+		"app/main.go":                          "package main\nfunc main() {}",
 	}
 
 	for relPath, content := range files {
@@ -87,17 +91,12 @@ func TestScaffoldIntegration_LocalRepo(t *testing.T) {
 		t.Fatalf("target directory %s does not exist", targetDir)
 	}
 
-	// 2. app directory and quickstart.md must NOT exist
-	appDir := filepath.Join(targetDir, "app")
-	appExists, _ := fs.Exists(appDir)
-	if appExists {
-		t.Errorf("expected app/ directory to NOT exist in scaffolded project")
-	}
-
-	quickstartFile := filepath.Join(targetDir, "quickstart.md")
-	quickstartExists, _ := fs.Exists(quickstartFile)
-	if quickstartExists {
-		t.Errorf("expected quickstart.md to NOT exist in scaffolded project")
+	// 2. Template-only directories and quickstart.md must NOT exist
+	for _, excluded := range []string{"app", "quickstart.md", "stacks", "global", "scripts"} {
+		excludedPath := filepath.Join(targetDir, excluded)
+		if exists, _ := fs.Exists(excludedPath); exists {
+			t.Errorf("expected %s to NOT exist in scaffolded project", excluded)
+		}
 	}
 
 	// 3. git repository must be initialized
@@ -125,13 +124,58 @@ func TestScaffoldIntegration_LocalRepo(t *testing.T) {
 		t.Errorf("README.md content mismatch.\nExpected: %q\nGot:      %q", expectedReadme, string(readmeBytes))
 	}
 
-	// 5. Template files (like AGENTS.md, .agents/) must still be present
-	for _, relPath := range []string{"AGENTS.md", filepath.Join(".agents", "plugin.json")} {
+	// 5. Template core files and docs/designs/.gitkeep must be present
+	for _, relPath := range []string{
+		"AGENTS.md",
+		filepath.Join(".agents", "hooks.json"),
+		filepath.Join(".agents", "agents", "tdd-guide.md"),
+		filepath.Join("docs", "designs", ".gitkeep"),
+	} {
 		p := filepath.Join(targetDir, relPath)
 		fileFound, _ := fs.Exists(p)
 		if !fileFound {
-			t.Errorf("expected template file %s to be preserved", relPath)
+			t.Errorf("expected template file %s to be preserved/initialized", relPath)
 		}
+	}
+}
+
+func TestScaffoldIntegration_WithStack(t *testing.T) {
+	sourceRepo := setupMockRemoteRepo(t)
+	targetBaseDir := t.TempDir()
+	targetDir := filepath.Join(targetBaseDir, "my-go-project")
+
+	gitClient, err := scaffold.NewExecGitClient()
+	if err != nil {
+		t.Fatalf("git client initialization failed: %v", err)
+	}
+
+	fs := scaffold.NewOSFS()
+	scaffolder := scaffold.NewScaffolder(gitClient, fs)
+
+	opts := scaffold.Options{
+		ProjectName: "my-go-project",
+		TargetDir:   targetDir,
+		RepoURL:     sourceRepo,
+		Stacks:      []string{"go"},
+	}
+
+	if err := scaffolder.Run(context.Background(), opts); err != nil {
+		t.Fatalf("scaffolder.Run failed: %v", err)
+	}
+
+	goReviewerPath := filepath.Join(targetDir, ".agents", "agents", "go-reviewer.md")
+	if exists, _ := fs.Exists(goReviewerPath); !exists {
+		t.Errorf("expected go stack file %s to be copied into .agents", goReviewerPath)
+	}
+
+	stacksDir := filepath.Join(targetDir, "stacks")
+	if exists, _ := fs.Exists(stacksDir); exists {
+		t.Errorf("expected stacks/ directory to be removed after applying stack")
+	}
+
+	gitkeepPath := filepath.Join(targetDir, "docs", "designs", ".gitkeep")
+	if exists, _ := fs.Exists(gitkeepPath); !exists {
+		t.Errorf("expected docs/designs/.gitkeep to exist")
 	}
 }
 

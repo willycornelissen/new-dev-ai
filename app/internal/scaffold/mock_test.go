@@ -39,17 +39,25 @@ func (m *MockGitClient) Init(ctx context.Context, targetDir string) error {
 type MockFS struct {
 	ExistsFunc     func(path string) (bool, error)
 	IsEmptyDirFunc func(path string) (bool, error)
+	MkdirAllFunc   func(path string, perm os.FileMode) error
+	CopyDirFunc    func(src, dst string) error
 	RemoveAllFunc  func(path string) error
 	WriteFileFunc  func(path string, data []byte, perm os.FileMode) error
 
-	WrittenFiles map[string][]byte
-	RemovedPaths []string
+	WrittenFiles  map[string][]byte
+	RemovedPaths  []string
+	MkdirAllCalls []string
+	CopyDirCalls  []struct {
+		Src string
+		Dst string
+	}
 }
 
 func NewMockFS() *MockFS {
 	return &MockFS{
-		WrittenFiles: make(map[string][]byte),
-		RemovedPaths: make([]string, 0),
+		WrittenFiles:  make(map[string][]byte),
+		RemovedPaths:  make([]string, 0),
+		MkdirAllCalls: make([]string, 0),
 	}
 }
 
@@ -65,6 +73,25 @@ func (m *MockFS) IsEmptyDir(path string) (bool, error) {
 		return m.IsEmptyDirFunc(path)
 	}
 	return true, nil
+}
+
+func (m *MockFS) MkdirAll(path string, perm os.FileMode) error {
+	m.MkdirAllCalls = append(m.MkdirAllCalls, path)
+	if m.MkdirAllFunc != nil {
+		return m.MkdirAllFunc(path, perm)
+	}
+	return nil
+}
+
+func (m *MockFS) CopyDir(src, dst string) error {
+	m.CopyDirCalls = append(m.CopyDirCalls, struct {
+		Src string
+		Dst string
+	}{Src: src, Dst: dst})
+	if m.CopyDirFunc != nil {
+		return m.CopyDirFunc(src, dst)
+	}
+	return nil
 }
 
 func (m *MockFS) RemoveAll(path string) error {

@@ -22,11 +22,18 @@ var (
 
 	// ErrGitNotInstalled indicates git binary is not found in PATH.
 	ErrGitNotInstalled = errors.New("git executable not found in PATH")
+
+	// ErrInvalidStack indicates an unrecognized stack profile was requested.
+	ErrInvalidStack = errors.New("invalid stack profile")
 )
+
+// ValidStacks lists the supported modular ECC stack profiles under stacks/.
+var ValidStacks = []string{"go", "ts-react", "node-backend", "python", "rust"}
 
 // Options holds configuration options for scaffolding a new project.
 type Options struct {
 	ProjectName string
 	TargetDir   string
 	RepoURL     string
+	Stacks      []string
 }

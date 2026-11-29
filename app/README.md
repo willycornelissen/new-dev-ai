@@ -1,21 +1,22 @@
 # new-dev-ai CLI
 
-Ferramenta de linha de comando desenvolvida em **Go (Go 1.23)** com **Cobra** para geração de scaffold automatizado de projetos baseados no ecossistema [new-dev-ai](https://github.com/willycornelissen/new-dev-ai).
+Ferramenta de linha de comando desenvolvida em **Go (Go 1.23)** com **Cobra** para geração de scaffold enxuto e modular para projetos no **Antigravity App**, baseados no repositório [new-dev-ai](https://github.com/willycornelissen/new-dev-ai).
 
 ## 🚀 O que a ferramenta faz
 
-1. Clona o repositório base `https://github.com/willycornelissen/new-dev-ai`.
-2. Remove o diretório `app/` e o arquivo `quickstart.md` do novo projeto gerado.
-3. Remove os metadados de histórico original do Git (`.git/`) e inicializa um repositório limpo (`git init`).
-4. Inicializa o arquivo `README.md` contendo exclusivamente o nome do projeto passado como parâmetro como título (`# <nome-do-projeto>\n`).
-5. Preserva todas as instruções de agentes e configurações de desenvolvimento com IA (`.agents/`, `AGENTS.md`, etc.).
+1. Clona o repositório template (`https://github.com/willycornelissen/new-dev-ai` por padrão).
+2. Opcionalmente aplica um ou mais perfis modulares de stack (`--stack`) copiando `stacks/<perfil>/` para `.agents/`.
+3. Remove os diretórios exclusivos do template (`app/`, `stacks/`, `global/`, `scripts/`, `quickstart.md`) e o histórico original (`.git/`).
+4. Garante a estrutura `docs/designs/.gitkeep` pronta para receber Design Docs do EGM.
+5. Inicializa um repositório Git limpo (`git init`) e gera `README.md` com `# <nome-do-projeto>`.
+6. Preserva o núcleo enxuto de `.agents/` (6 agentes, 7 skills, 6 rules e `hooks.json` determinístico) e `AGENTS.md`.
 
 ---
 
 ## 📦 Como Compilar
 
 ```bash
-# Na pasta app/
+# Na pasta app/ (requer Go 1.23+)
 go build -o new-dev-ai main.go
 ```
 
@@ -23,42 +24,46 @@ go build -o new-dev-ai main.go
 
 ## 💻 Como Usar
 
-### Uso Básico
+### Uso Básico (apenas ECC Core enxuto)
 
 ```bash
 ./new-dev-ai <nome-do-projeto>
 ```
 
-**Exemplo:**
+### Com Perfis de Stack (`--stack`)
+
+Perfis suportados: `go`, `ts-react`, `node-backend`, `python`, `rust`.
+
 ```bash
-./new-dev-ai hello-world
+# Projeto Go
+./new-dev-ai minha-api --stack go
+
+# Projeto Full-Stack TypeScript (React + Node/Postgres)
+./new-dev-ai meu-saas --stack ts-react,node-backend
+
+# Múltiplas flags também são aceitas
+./new-dev-ai meu-servico --stack python --stack node-backend
 ```
 
-### Flags Opcionais
+### Flags Disponíveis
 
-```bash
+```text
 Flags:
-      --dir string    Caminho do diretório de destino (padrão: nome do projeto)
-      --repo string   URL do repositório template (padrão: "https://github.com/willycornelissen/new-dev-ai")
-  -h, --help          Exibe ajuda
-```
-
-**Exemplo com diretório customizado:**
-```bash
-./new-dev-ai meu-projeto --dir /caminho/para/meu-projeto
+      --dir string       Caminho do diretório de destino (padrão: nome do projeto)
+      --repo string      URL do repositório template (padrão: "https://github.com/willycornelissen/new-dev-ai")
+      --stack strings    Perfis opcionais de stack ECC (go, ts-react, node-backend, python, rust)
+  -h, --help             Exibe ajuda
 ```
 
 ---
 
 ## 🧪 Testes e Cobertura
 
-O projeto foi construído seguindo rigorosamente a metodologia **TDD (Red-Green-Refactor)**, com cobertura de testes unitários e de integração superior a 89%:
-
 ```bash
-# Executar todos os testes
-go test -v ./...
+# Executar testes unitários e de integração local (pula clone remoto real)
+go test -short -v ./...
 
-# Executar testes com relatório de cobertura
+# Executar todos os testes com cobertura
 go test -coverprofile=coverage.out ./...
 go tool cover -func=coverage.out
 ```
